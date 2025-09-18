@@ -1,0 +1,114 @@
+import pygame
+pygame.init()
+
+WIDTH, HEIGHT = 540, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Sudoku")
+
+font = pygame.font.SysFont("comicsans", 40)
+small_font = pygame.font.SysFont("comicsans", 20)
+
+# Initial Sudoku board
+board = [
+    [7, 8, 0, 4, 0, 0, 1, 2, 0],
+    [6, 0, 0, 0, 7, 5, 0, 0, 9],
+    [0, 0, 0, 6, 0, 1, 0, 7, 8],
+    [0, 0, 7, 0, 4, 0, 2, 6, 0],
+    [0, 0, 1, 0, 5, 0, 9, 3, 0],
+    [9, 0, 4, 0, 6, 0, 0, 0, 5],
+    [0, 7, 0, 3, 0, 0, 0, 1, 2],
+    [1, 2, 0, 0, 0, 7, 4, 0, 0],
+    [0, 4, 9, 2, 0, 6, 0, 0, 7]
+]
+
+selected = None
+
+def draw_grid():
+    gap = WIDTH // 9
+    for i in range(10):
+        thick = 4 if i % 3 == 0 else 1
+        pygame.draw.line(screen, (0,0,0), (0, i*gap), (WIDTH, i*gap), thick)
+        pygame.draw.line(screen, (0,0,0), (i*gap, 0), (i*gap, WIDTH), thick)
+
+def draw_numbers():
+    gap = WIDTH // 9
+    for i in range(9):
+        for j in range(9):
+            if board[i][j] != 0:
+                text = font.render(str(board[i][j]), 1, (0, 0, 0))
+                screen.blit(text, (j*gap + 20, i*gap + 15))
+
+def draw_selected():
+    if selected:
+        gap = WIDTH // 9
+        pygame.draw.rect(screen, (255, 0, 0), (selected[1]*gap, selected[0]*gap, gap, gap), 3)
+
+def valid(bo, num, pos):
+    for i in range(9):
+        if bo[pos[0]][i] == num and pos[1] != i:
+            return False
+    for i in range(9):
+        if bo[i][pos[1]] == num and pos[0] != i:
+            return False
+    box_x = pos[1] // 3
+    box_y = pos[0] // 3
+    for i in range(box_y*3, box_y*3 + 3):
+        for j in range(box_x*3, box_x*3 + 3):
+            if bo[i][j] == num and (i,j) != pos:
+                return False
+    return True
+
+def find_empty(bo):
+    for i in range(9):
+        for j in range(9):
+            if bo[i][j] == 0:
+                return (i, j)
+    return None
+
+def solve():
+    empty = find_empty(board)
+    if not empty:
+        return True
+    row, col = empty
+    for i in range(1, 10):
+        if valid(board, i, (row, col)):
+            board[row][col] = i
+            if solve():
+                return True
+            board[row][col] = 0
+    return False
+
+def redraw_window():
+    screen.fill((255, 255, 255))
+    draw_grid()
+    draw_numbers()
+    draw_selected()
+    pygame.display.update()
+
+run = True
+while run:
+    redraw_window()
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            run = False
+
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            x, y = pygame.mouse.get_pos()
+            row = y // (WIDTH // 9)
+            col = x // (WIDTH // 9)
+            selected = (row, col)
+
+        if event.type == pygame.KEYDOWN:
+            if selected:
+                row, col = selected
+                if event.unicode in '123456789':
+                    num = int(event.unicode)
+                    if valid(board, num, (row, col)):
+                        board[row][col] = num
+                elif event.key == pygame.K_BACKSPACE:
+                    board[row][col] = 0
+            if event.key == pygame.K_SPACE:
+                solve()
+
+pygame.quit()
+
